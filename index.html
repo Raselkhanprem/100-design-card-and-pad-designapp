@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardPad Studio — Visiting Card &amp; Letterhead Pad Designer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Single <link> stylesheet: 42 Curated English Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700&family=Lato:wght@400;700&family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&family=Outfit:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Raleway:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Archivo:wght@400;600;700&family=Nunito:wght@400;600;700&family=Rubik:wght@400;500;700&family=Work+Sans:wght@400;500;600;700&family=Josefin+Sans:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&family=Mulish:wght@400;600;700&family=Karla:wght@400;600;700&family=Playfair+Display:wght@500;600;700;800&family=Merriweather:wght@400;700&family=Lora:wght@400;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;600;700&family=Libre+Baskerville:wght@400;700&family=Source+Serif+4:wght@400;600;700&family=Bitter:wght@400;600;700&family=Crimson+Pro:wght@400;600;700&family=DM+Serif+Display&family=Abril+Fatface&family=Oswald:wght@500;600;700&family=Bebas+Neue&family=Anton&family=Syne:wght@500;700;800&family=Righteous&family=Archivo+Black&family=JetBrains+Mono:wght@400;600;700&family=Fira+Code:wght@400;600;700&family=Source+Code+Pro:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Icons & PNG Export -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0f294a;
+      --accent: #d4a017;
+      --font-global: 'Inter', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Unified typography rule: every descendant of doc-surface and print-sheet uses --font-global */
+    .doc-surface,
+    .doc-surface *,
+    #print-sheet,
+    #print-sheet * {
+      font-family: var(--font-global) !important;
+    }
+
+    .workspace-bg {
+      background-color: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    /* Visiting Card base: 3.5in x 2in -> 560px x 320px */
+    .vc-canvas {
+      width: 560px;
+      height: 320px;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.22);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Letterhead Pad base: A4 210mm x 297mm -> 794px x 1123px */
+    .pad-canvas {
+      width: 794px;
+      height: 1123px;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .blend-multiply { mix-blend-mode: multiply; }
+
+    .pad-editable:focus {
+      outline: 2px dashed rgba(37, 99, 235, 0.55);
+      outline-offset: 6px;
+      border-radius: 4px;
+    }
+
+    .dropzone-active {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+    }
+
+    /* A4 Print Sheet layout */
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .a4-cards-grid {
+      width: 210mm;
+      height: 297mm;
+      padding: 7.5mm 14mm;
+      display: grid;
+      grid-template-columns: repeat(2, 89mm);
+      grid-template-rows: repeat(5, 50.8mm);
+      gap: 2.8mm 4mm;
+      align-content: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .a4-card-cell {
+      width: 89mm;
+      height: 50.8mm;
+      position: relative;
+      overflow: hidden;
+      border: 0.45pt dashed #94a3b8;
+      border-radius: 1.5mm;
+      background: #ffffff;
+    }
+
+    .a4-card-cell .vc-canvas {
+      width: 560px;
+      height: 320px;
+      transform: scale(0.6005);
+      transform-origin: top left;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .a4-pad-shell {
+      width: 210mm;
+      height: 297mm;
+      overflow: hidden;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .a4-pad-shell .pad-canvas {
+      width: 794px;
+      height: 1123px;
+      transform: scale(var(--pad-print-scale, 1));
+      transform-origin: top left;
+      box-shadow: none;
+      border-radius: 0;
+    }
+
+    #modal-sheet-mount .a4-page {
+      transform: scale(var(--modal-scale, 0.72));
+      transform-origin: top center;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.35);
+      margin-bottom: calc(-297mm * (1 - var(--modal-scale, 0.72)) + 24px);
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      .no-print, #print-modal, #toast {
+        display: none !important;
+      }
+
+      #print-sheet {
+        display: block !important;
+        position: static !important;
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      #print-sheet .a4-page {
+        transform: none !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        overflow: hidden !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      #print-sheet .a4-page:last-child {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+
+      .pad-editable:focus { outline: none !important; }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Hidden Dedicated Print Sheet Container -->
+  <div id="print-sheet" class="hidden doc-surface" aria-hidden="true"></div>
+
+  <!-- Interactive Print Sheet Preview Modal -->
+  <div id="print-modal" class="no-print fixed inset-0 z-50 hidden flex-col bg-slate-900/80 backdrop-blur-sm">
+    <div class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="modal-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">A4 Print Sheet Preview</h2>
+          <p id="modal-subtitle" class="text-[11px] text-slate-500 truncate">Exact 210mm × 297mm output</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div id="modal-side-controls" class="hidden items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button type="button" id="side-front" onclick="setSheetSide('front')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-sm">Front Only (1 Page)</button>
+          <button type="button" id="side-back" onclick="setSheetSide('back')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Back Only (1 Page)</button>
+          <button type="button" id="side-both" onclick="setSheetSide('both')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Front + Back (2 Pages)</button>
+        </div>
+
+        <button type="button" onclick="window.print()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span id="modal-print-label">Print A4 Sheet (10 Cards)</span>
+        </button>
+
+        <button type="button" onclick="closePrintModal()" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition" title="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-auto p-6 flex flex-col items-center bg-slate-800/50">
+      <div id="modal-sheet-mount" class="doc-surface flex flex-col items-center"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Done!</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="no-print h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-sm">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold leading-tight text-slate-900">CardPad <span class="text-blue-600">Studio</span></h1>
+        <p class="text-[11px] text-slate-500 hidden sm:block">50 Built-in Templates • English Typography</p>
+      </div>
+    </div>
+
+    <!-- Mode Switcher -->
+    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+      <button type="button" id="tab-card" onclick="setMode('card')" class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition">
+        <i data-lucide="credit-card" class="w-4 h-4"></i>
+        <span>Visiting Card</span>
+      </button>
+      <button type="button" id="tab-pad" onclick="setMode('pad')" class="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Letterhead Pad</span>
+      </button>
+    </div>
+
+    <!-- Top Actions -->
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="downloadSinglePNG()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Export PNG</span>
+      </button>
+      <button type="button" onclick="openPrintModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        <span id="header-print-label">Print (10-Up)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Sidebar -->
+    <aside class="no-print w-full lg:w-[405px] xl:w-[435px] bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden max-h-[48vh] lg:max-h-full">
+      <!-- Persistent Quick Logo Bar -->
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+            <img id="quick-logo-thumb" src="" alt="Logo" class="max-w-full max-h-full object-contain hidden" />
+            <i id="quick-logo-icon" data-lucide="image" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">Company Logo</div>
+            <div class="text-[10px] text-slate-500 truncate">PNG, JPG, SVG, WebP</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer transition">
+            <i data-lucide="upload" class="w-3 h-3"></i>
+            <span>Upload</span>
+            <input type="file" accept=".png,.jpg,.jpeg,.svg,.webp,image/*" onchange="handleLogoFileEvent(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="clearLogo()" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-[11px] font-semibold text-slate-600 transition" title="Remove Logo">
+            <i data-lucide="trash-2" class="w-3 h-3"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar Tabs -->
+      <div class="flex border-b border-slate-200 bg-white px-2 pt-1.5 gap-1 shrink-0">
+        <button type="button" id="stab-templates" onclick="setSideTab('templates')" class="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-blue-600 text-blue-700 bg-blue-50/40">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i> Templates &amp; Fonts
+        </button>
+        <button type="button" id="stab-company" onclick="setSideTab('company')" class="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+          <i data-lucide="building-2" class="w-3.5 h-3.5"></i> Logo &amp; Draft
+        </button>
+        <button type="button" id="stab-details" onclick="setSideTab('details')" class="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Details
+        </button>
+      </div>
+
+      <!-- Scrollable Controls -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- TAB 1: TEMPLATES & FONTS -->
+        <div id="panel-templates" class="space-y-5">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="template-library-heading" class="text-xs font-bold uppercase tracking-wider text-slate-500">50 Card Templates</span>
+              <input type="text" id="template-search" oninput="renderTemplates()" placeholder="Search 100 templates..." class="w-36 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1 mb-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button type="button" id="tscope-mode" onclick="setTemplateScope('mode')" class="flex-1 py-1 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm transition">Mode (50)</button>
+              <button type="button" id="tscope-all" onclick="setTemplateScope('all')" class="flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">All 100</button>
+            </div>
+            <div id="template-family-chips" class="flex flex-wrap gap-1 mb-2"></div>
+            <div id="template-list" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <span>Primary Color</span>
+              <input type="color" id="input-primary" value="#0f294a" oninput="syncFromInputs()" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+            <label class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <span>Accent Color</span>
+              <input type="color" id="input-accent" value="#d4a017" oninput="syncFromInputs()" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </label>
+          </div>
+
+          <!-- 6 Quick Color Palettes -->
+          <div class="space-y-1.5">
+            <span class="text-[11px] font-semibold text-slate-500 block">Quick Color Palettes</span>
+            <div id="palette-presets" class="grid grid-cols-6 gap-1.5"></div>
+          </div>
+
+          <!-- Unified English Font Selector (42 Fonts) -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Unified English Font</span>
+              <span id="font-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">42 Fonts</span>
+            </div>
+
+            <input type="text" id="font-search" oninput="renderFontSelector()" placeholder="Search English fonts..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none" />
+
+            <!-- Quick Font Chips -->
+            <div id="quick-font-chips" class="flex flex-wrap gap-1"></div>
+
+            <div>
+              <label for="globalFontSelect" class="text-[11px] font-semibold text-slate-600 mb-1 block">Global Font (Updates all card &amp; pad text)</label>
+              <select id="globalFontSelect" onchange="syncFromInputs()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none"></select>
+            </div>
+            <div id="font-live-preview" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 truncate">
+              The quick brown fox jumps over the lazy dog.
+            </div>
+          </div>
+
+          <!-- 1-click Raisa Preset -->
+          <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-emerald-950">Raisa Translation &amp; Notary</div>
+              <div class="text-[10px] text-emerald-700">1-click agency preset</div>
+            </div>
+            <button type="button" onclick="loadRaisaPreset()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shrink-0">Load</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: LOGO & DRAFT -->
+        <div id="panel-company" class="space-y-4 hidden">
+          <div id="logo-dropzone" ondragover="onLogoDragOver(event)" ondragleave="onLogoDragLeave(event)" ondrop="onLogoDrop(event)" class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center transition">
+            <div class="w-16 h-16 mx-auto mb-2 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+              <img id="tab-logo-thumb" src="" alt="Logo Preview" class="max-w-full max-h-full object-contain hidden" />
+              <i id="tab-logo-icon" data-lucide="image-plus" class="w-6 h-6 text-slate-400"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-800">Drag &amp; drop logo here</p>
+            <p class="text-[11px] text-slate-500 mb-2.5">PNG, JPG, JPEG, SVG, WebP</p>
+            <div class="flex items-center justify-center gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Choose File</span>
+                <input type="file" accept=".png,.jpg,.jpeg,.svg,.webp,image/*" onchange="handleLogoFileEvent(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearLogo()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-xs font-semibold text-slate-700 transition">
+                Remove Logo
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>Logo Scale</span>
+              <span id="logo-size-label">48px</span>
+            </div>
+            <input type="range" id="input-logo-size" min="24" max="84" value="48" oninput="syncFromInputs()" class="w-full accent-blue-600" />
+          </div>
+
+          <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-slate-800">Transparent Blend (mix-blend-multiply)</div>
+              <div class="text-[11px] text-slate-500">Blends white logo backgrounds on light surfaces</div>
+            </div>
+            <input type="checkbox" id="input-blend" checked onchange="syncFromInputs()" class="w-4 h-4 accent-blue-600 rounded" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="saveDraft(true)" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Save Draft</span>
+            </button>
+            <button type="button" onclick="resetDraft()" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Draft</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 3: DETAILS -->
+        <div id="panel-details" class="space-y-4 hidden">
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Company Name</label>
+              <input type="text" id="input-company" value="NexaCore IT Solutions" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Tagline / Subtitle</label>
+              <input type="text" id="input-tagline" value="Software • Cloud • AI Automation" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Registration / License No.</label>
+              <input type="text" id="input-reg" value="Reg No: C-189452/2026" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div id="card-options" class="space-y-3 pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Visiting Card Details</span>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Full Name</label>
+              <input type="text" id="input-name" value="Md. Rakibul Hasan" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Designation</label>
+              <input type="text" id="input-title" value="Founder &amp; Managing Director" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-800">Include Offline SVG QR Code</span>
+              <input type="checkbox" id="input-qr" checked onchange="syncFromInputs()" class="w-4 h-4 accent-blue-600 rounded" />
+            </label>
+          </div>
+
+          <div id="pad-options" class="space-y-2.5 pt-2 border-t border-slate-100 hidden">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Letterhead Pad Options</span>
+            <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-800">Center Watermark</span>
+              <input type="checkbox" id="input-watermark" checked onchange="syncFromInputs()" class="w-4 h-4 accent-blue-600 rounded" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-800">Show Ref / Date Header</span>
+              <input type="checkbox" id="input-refdate" checked onchange="syncFromInputs()" class="w-4 h-4 accent-blue-600 rounded" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-800">Show Signature Block</span>
+              <input type="checkbox" id="input-sig" checked onchange="syncFromInputs()" class="w-4 h-4 accent-blue-600 rounded" />
+            </label>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-slate-100">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Contact Info</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Phone 1</label>
+                <input type="text" id="input-phone1" value="+880 1711-000111" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-slate-600 mb-1 block">Phone 2</label>
+                <input type="text" id="input-phone2" value="+880 1812-222333" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Email</label>
+              <input type="text" id="input-email" value="hello@nexacoreit.com" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Website</label>
+              <input type="text" id="input-website" value="www.nexacoreit.com" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 mb-1 block">Address</label>
+              <textarea id="input-address" rows="2" oninput="syncFromInputs()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none resize-none">House 42, Road 11, Banani, Dhaka-1213, Bangladesh</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Canvas Preview Area -->
+    <main class="flex-1 flex flex-col overflow-hidden workspace-bg">
+      <div class="no-print h-12 px-4 bg-white/90 backdrop-blur border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div id="card-side-bar" class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+          <button type="button" id="cv-both" onclick="setCardView('both')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Both</button>
+          <button type="button" id="cv-front" onclick="setCardView('front')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Front</button>
+          <button type="button" id="cv-back" onclick="setCardView('back')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Back</button>
+        </div>
+
+        <div id="pad-hint" class="hidden items-center gap-1.5 text-xs font-medium text-slate-600">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span>Click subject, letter body, or sign-off to edit • Auto-fits to 1 A4 page</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="openPrintModal()" class="hidden sm:inline-flex items-center gap-1 px-2.5 h-7 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 transition">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span id="preview-sheet-btn">10-Up Sheet Preview</span>
+          </button>
+          <button type="button" onclick="adjustZoom(-0.1)" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700">
+            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+          </button>
+          <span id="zoom-val" class="text-xs font-semibold text-slate-700 w-11 text-center">100%</span>
+          <button type="button" onclick="adjustZoom(0.1)" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" onclick="fitZoom()" class="px-2.5 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Fit</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-6 sm:p-10 flex items-start justify-center">
+        <div id="stage" class="doc-surface origin-top flex flex-col items-center gap-8"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const DRAFT_STORAGE_KEY = 'cardpad_studio_draft_v7_100tpl';
+
+    // 42 Curated English Google Fonts
+    const FONT_LIBRARY = [
+      { name: 'Inter', stack: "'Inter', sans-serif" },
+      { name: 'Poppins', stack: "'Poppins', sans-serif" },
+      { name: 'Roboto', stack: "'Roboto', sans-serif" },
+      { name: 'Montserrat', stack: "'Montserrat', sans-serif" },
+      { name: 'Open Sans', stack: "'Open Sans', sans-serif" },
+      { name: 'Lato', stack: "'Lato', sans-serif" },
+      { name: 'DM Sans', stack: "'DM Sans', sans-serif" },
+      { name: 'Plus Jakarta Sans', stack: "'Plus Jakarta Sans', sans-serif" },
+      { name: 'Space Grotesk', stack: "'Space Grotesk', sans-serif" },
+      { name: 'Outfit', stack: "'Outfit', sans-serif" },
+      { name: 'Manrope', stack: "'Manrope', sans-serif" },
+      { name: 'Raleway', stack: "'Raleway', sans-serif" },
+      { name: 'IBM Plex Sans', stack: "'IBM Plex Sans', sans-serif" },
+      { name: 'Archivo', stack: "'Archivo', sans-serif" },
+      { name: 'Nunito', stack: "'Nunito', sans-serif" },
+      { name: 'Rubik', stack: "'Rubik', sans-serif" },
+      { name: 'Work Sans', stack: "'Work Sans', sans-serif" },
+      { name: 'Josefin Sans', stack: "'Josefin Sans', sans-serif" },
+      { name: 'Source Sans 3', stack: "'Source Sans 3', sans-serif" },
+      { name: 'Mulish', stack: "'Mulish', sans-serif" },
+      { name: 'Karla', stack: "'Karla', sans-serif" },
+      { name: 'Playfair Display', stack: "'Playfair Display', serif" },
+      { name: 'Merriweather', stack: "'Merriweather', serif" },
+      { name: 'Lora', stack: "'Lora', serif" },
+      { name: 'Cinzel', stack: "'Cinzel', serif" },
+      { name: 'Cormorant Garamond', stack: "'Cormorant Garamond', serif" },
+      { name: 'EB Garamond', stack: "'EB Garamond', serif" },
+      { name: 'Libre Baskerville', stack: "'Libre Baskerville', serif" },
+      { name: 'Source Serif 4', stack: "'Source Serif 4', serif" },
+      { name: 'Bitter', stack: "'Bitter', serif" },
+      { name: 'Crimson Pro', stack: "'Crimson Pro', serif" },
+      { name: 'DM Serif Display', stack: "'DM Serif Display', serif" },
+      { name: 'Abril Fatface', stack: "'Abril Fatface', serif" },
+      { name: 'Oswald', stack: "'Oswald', sans-serif" },
+      { name: 'Bebas Neue', stack: "'Bebas Neue', sans-serif" },
+      { name: 'Anton', stack: "'Anton', sans-serif" },
+      { name: 'Syne', stack: "'Syne', sans-serif" },
+      { name: 'Righteous', stack: "'Righteous', sans-serif" },
+      { name: 'Archivo Black', stack: "'Archivo Black', sans-serif" },
+      { name: 'JetBrains Mono', stack: "'JetBrains Mono', monospace" },
+      { name: 'Fira Code', stack: "'Fira Code', monospace" },
+      { name: 'Source Code Pro', stack: "'Source Code Pro', monospace" }
+    ];
+
+    const QUICK_FONT_CHIPS = ['Inter', 'Poppins', 'Montserrat', 'Playfair Display', 'Lora', 'Space Grotesk', 'JetBrains Mono'];
+
+    const PALETTE_PRESETS = [
+      { label: 'Navy Gold', p: '#0f294a', a: '#d4a017' },
+      { label: 'Royal Blue', p: '#1d4ed8', a: '#06b6d4' },
+      { label: 'Emerald', p: '#064e3b', a: '#10b981' },
+      { label: 'Crimson Gold', p: '#7f1d1d', a: '#ca8a04' },
+      { label: 'Obsidian', p: '#111827', a: '#ef4444' },
+      { label: 'Indigo Rose', p: '#312e81', a: '#ec4899' }
+    ];
+
+    const TEMPLATE_FAMILIES = [
+      { id: 'all', label: 'All' },
+      { id: 'wave', label: 'Wavy/Curved' },
+      { id: 'diagonal', label: 'Diagonal/Angled' },
+      { id: 'dark', label: 'Dark/Luxury' },
+      { id: 'minimal', label: 'Minimal/Clean' },
+      { id: 'corporate', label: 'Corporate' }
+    ];
+
+    const CARD_SPECS = [
+      ['minimal', 'Modern Minimal', 'Left rail & rule', '#0f172a', '#2563eb', '#ffffff', 'minimal'],
+      ['navy', 'Executive Navy', 'Angled polygon band', '#0f294a', '#d4a017', '#ffffff', 'diagonal'],
+      ['gradient', 'Tech Gradient', 'Diagonal mesh slash', '#1d4ed8', '#06b6d4', '#ffffff', 'diagonal'],
+      ['editorial', 'Classic Editorial', 'Serif frame border', '#3f2e21', '#b45309', '#fffbeb', 'corporate'],
+      ['bold', 'Bold Accent', 'Obsidian & amber', '#111827', '#f59e0b', '#111827', 'dark'],
+      ['corporate', 'Clean Corporate', 'Dual edge bars', '#065f46', '#10b981', '#f8fafc', 'corporate'],
+      ['sidebar', 'Sidebar Split', 'Left color rail', '#1e3a8a', '#38bdf8', '#ffffff', 'corporate'],
+      ['frame', 'Corner Frame', 'L-bracket corners', '#312e81', '#ec4899', '#ffffff', 'minimal'],
+      ['goldfoil', 'Gold Foil Dark', 'Luxury foil border', '#18181b', '#eab308', '#18181b', 'dark'],
+      ['pastel', 'Pastel Studio', 'Blush curved orb', '#4c1d95', '#f472b6', '#fdf2f8', 'wave'],
+      ['ribbon', 'Diagonal Ribbon', 'Asymmetrical slash', '#0f766e', '#f97316', '#ffffff', 'diagonal'],
+      ['swiss', 'Monochrome Swiss', 'Swiss grid rail', '#0f172a', '#64748b', '#ffffff', 'minimal'],
+      ['aurora', 'Aurora Mesh', 'Radial cyan wave', '#0c4a6e', '#22d3ee', '#ffffff', 'wave'],
+      ['crimson', 'Crimson Crest', 'Ruby angled wing', '#7f1d1d', '#fbbf24', '#ffffff', 'diagonal'],
+      ['emerald', 'Emerald Ledger', 'Curved mint base', '#064e3b', '#34d399', '#f0fdf4', 'wave'],
+      ['cobalt', 'Cobalt Pulse', 'Electric right bar', '#1e40af', '#818cf8', '#ffffff', 'corporate'],
+      ['terracotta', 'Terracotta Clay', 'Warm arch arc', '#7c2d12', '#fb923c', '#fff7ed', 'wave'],
+      ['plum', 'Plum Atelier', 'Velvet diagonal', '#581c87', '#e879f9', '#ffffff', 'diagonal'],
+      ['slatepro', 'Slate Architect', 'Hairline rules', '#334155', '#38bdf8', '#ffffff', 'minimal'],
+      ['amberline', 'Amber Horizon', 'Stepped top strip', '#78350f', '#f59e0b', '#ffffff', 'minimal'],
+      ['nordic', 'Nordic Frost', 'Ice slate rail', '#164e63', '#67e8f9', '#ffffff', 'corporate'],
+      ['monarch', 'Monarch Seal', 'Royal crest box', '#172554', '#facc15', '#eff6ff', 'corporate'],
+      ['sage', 'Sage Botanical', 'Olive curved frame', '#365314', '#a3e635', '#f7fee7', 'wave'],
+      ['carbon', 'Carbon Matrix', 'Dot grid & neon', '#09090b', '#4ade80', '#09090b', 'dark'],
+      ['rosewood', 'Rosewood Legal', 'Burgundy wedge', '#4c0519', '#fb7185', '#fff1f2', 'diagonal'],
+      ['tidewave', 'Tide Wave', 'Sine bottom wave', '#0369a1', '#38bdf8', '#f0f9ff', 'wave'],
+      ['chevronx', 'Chevron Strike', 'Dual chevron cut', '#1e293b', '#f43f5e', '#ffffff', 'diagonal'],
+      ['archway', 'Archway Portal', 'Left arch cutout', '#312e81', '#a78bfa', '#faf5ff', 'wave'],
+      ['notchcut', 'Notch Corner', 'Inverted notch', '#0f172a', '#14b8a6', '#ffffff', 'diagonal'],
+      ['dune', 'Desert Dune', 'Layered dunes', '#92400e', '#fcd34d', '#fffbeb', 'wave'],
+      ['prismcut', 'Prism Shard', 'Faceted shards', '#0f766e', '#2dd4bf', '#ffffff', 'diagonal'],
+      ['eclipse', 'Eclipse Dark', 'Crescent eclipse', '#09090b', '#fbbf24', '#09090b', 'dark'],
+      ['origami', 'Origami Fold', 'Folded corner', '#1d4ed8', '#93c5fd', '#ffffff', 'diagonal'],
+      ['ripple', 'Aqua Ripple', 'Concentric curves', '#0e7490', '#67e8f9', '#ecfeff', 'wave'],
+      ['zigzag', 'ZigZag Pulse', 'Sawtooth band', '#111827', '#a855f7', '#111827', 'dark'],
+      ['folio', 'Folio Tab', 'Bookmark tab', '#4338ca', '#f59e0b', '#ffffff', 'corporate'],
+      ['swirl', 'Silk Swirl', 'S-curve ribbon', '#831843', '#f472b6', '#fdf2f8', 'wave'],
+      ['trapezoid', 'Trapezoid Tilt', 'Tilted trapezoid', '#065f46', '#fbbf24', '#ffffff', 'diagonal'],
+      ['halo', 'Halo Ring', 'Offset ring arc', '#1e1b4b', '#38bdf8', '#eef2ff', 'wave'],
+      ['vault', 'Vault Noir', 'Steel & gold', '#18181b', '#d4a017', '#18181b', 'dark'],
+      ['kanji', 'Zen Slit', 'Vertical slit cut', '#27272a', '#ef4444', '#fafafa', 'minimal'],
+      ['lagoon', 'Lagoon Crest', 'Wave & badge', '#115e59', '#5eead4', '#f0fdfa', 'wave'],
+      ['vector', 'Vector Skew', 'Skewed bars', '#3730a3', '#22d3ee', '#ffffff', 'diagonal'],
+      ['velvet', 'Velvet Crown', 'Plum & champagne', '#2e1065', '#f5d0fe', '#2e1065', 'dark'],
+      ['horizon', 'Horizon Split', 'Offset horizon', '#0f172a', '#0ea5e9', '#f8fafc', 'minimal'],
+      ['maritime', 'Maritime Hull', 'Hull curve band', '#1e3a8a', '#f97316', '#ffffff', 'wave'],
+      ['kinetix', 'Kinetix Bolt', 'Angular bolt cut', '#0f172a', '#84cc16', '#0f172a', 'dark'],
+      ['atelier', 'Atelier Brush', 'Curved brush arc', '#7c2d12', '#fde047', '#fff7ed', 'wave'],
+      ['citadel', 'Citadel Gate', 'Stepped bastion', '#1f2937', '#60a5fa', '#f9fafb', 'corporate'],
+      ['solstice', 'Solstice Ray', 'Sunburst angle', '#78350f', '#fb923c', '#fffbeb', 'diagonal']
+    ];
+
+    const PAD_SPECS = [
+      ['executive', 'Classic Executive', 'Solid header band', '#0f294a', '#d4a017', '#ffffff', 'corporate'],
+      ['accentbar', 'Left Accent Bar', 'Vertical stripe', '#0f172a', '#2563eb', '#ffffff', 'minimal'],
+      ['topline', 'Minimalist Top Line', 'Clean hairline', '#1e293b', '#0ea5e9', '#ffffff', 'minimal'],
+      ['splitbanner', 'Split Banner', 'Dual-tone gradient', '#1d4ed8', '#06b6d4', '#ffffff', 'diagonal'],
+      ['grid', 'Modern Grid', 'Subtle dot matrix', '#0f172a', '#22d3ee', '#ffffff', 'dark'],
+      ['serif', 'Editorial Serif', 'Centered formal', '#3f2e21', '#b45309', '#fffbeb', 'corporate'],
+      ['geometric', 'Geometric Header', 'Angled poly bands', '#312e81', '#ec4899', '#ffffff', 'diagonal'],
+      ['darkribbon', 'Dark Ribbon', 'Bold dark bar', '#111827', '#ef4444', '#ffffff', 'dark'],
+      ['siderail', 'Side Rail', 'Full left rail', '#064e3b', '#10b981', '#ffffff', 'corporate'],
+      ['bordered', 'Clean Bordered', 'Double page frame', '#27272a', '#a16207', '#ffffff', 'minimal'],
+      ['wave', 'Corporate Wave', 'Soft tinted wave', '#0369a1', '#38bdf8', '#ffffff', 'wave'],
+      ['stamp', 'Stamp & Seal', 'Notary seal header', '#7f1d1d', '#ca8a04', '#ffffff', 'corporate'],
+      ['dualbar', 'Dual Bar', 'Top & bottom bars', '#0f172a', '#f59e0b', '#ffffff', 'corporate'],
+      ['crest', 'Royal Crest', 'Centered emblem box', '#172554', '#eab308', '#ffffff', 'corporate'],
+      ['ledger', 'Finance Ledger', 'Structured columns', '#134e4a', '#14b8a6', '#ffffff', 'minimal'],
+      ['modernpill', 'Modern Pill', 'Rounded accent badge', '#1e3a8a', '#38bdf8', '#ffffff', 'minimal'],
+      ['architectural', 'Architectural', 'Blueprint rules', '#334155', '#60a5fa', '#ffffff', 'minimal'],
+      ['monogram', 'Monogram Folio', 'Corner monogram', '#4c1d95', '#c084fc', '#ffffff', 'wave'],
+      ['watermarkband', 'Watermark Band', 'Diagonal tint band', '#065f46', '#34d399', '#ffffff', 'wave'],
+      ['royalframe', 'Royal Frame', 'Gold corner frame', '#18181b', '#d4a017', '#ffffff', 'dark'],
+      ['slateclean', 'Slate Clean', 'Ultra-clean slate', '#475569', '#0284c7', '#ffffff', 'minimal'],
+      ['emeraldline', 'Emerald Line', 'Crisp mint accent', '#064e3b', '#2dd4bf', '#ffffff', 'minimal'],
+      ['crimsonseal', 'Crimson Seal', 'Chamber seal border', '#881337', '#fb7185', '#ffffff', 'corporate'],
+      ['indigoarc', 'Indigo Arc', 'Curved arc header', '#3730a3', '#818cf8', '#ffffff', 'wave'],
+      ['carbonpro', 'Carbon Pro', 'Executive dark rail', '#09090b', '#a3e635', '#ffffff', 'dark'],
+      ['swellwave', 'Swell Wave', 'SVG wave header', '#0284c7', '#22d3ee', '#ffffff', 'wave'],
+      ['skewslash', 'Skew Slash', 'Angled skew band', '#0f172a', '#f97316', '#ffffff', 'diagonal'],
+      ['archribbon', 'Arch Ribbon', 'Curved arch badge', '#4338ca', '#f472b6', '#ffffff', 'wave'],
+      ['chevronhdr', 'Chevron Header', 'Chevron cut band', '#0f766e', '#fbbf24', '#ffffff', 'diagonal'],
+      ['notchrail', 'Notch Rail', 'Notched left rail', '#1e293b', '#38bdf8', '#ffffff', 'diagonal'],
+      ['tidecrest', 'Tide Crest', 'Double wave footer', '#0369a1', '#06b6d4', '#ffffff', 'wave'],
+      ['obsidianbar', 'Obsidian Bar', 'Noir gold band', '#09090b', '#eab308', '#ffffff', 'dark'],
+      ['foldcorner', 'Fold Corner', 'Folded top corner', '#1d4ed8', '#60a5fa', '#ffffff', 'diagonal'],
+      ['rippleband', 'Ripple Band', 'Layered curves', '#0e7490', '#5eead4', '#ffffff', 'wave'],
+      ['zigzaghdr', 'ZigZag Header', 'Sawtooth accent', '#111827', '#a855f7', '#ffffff', 'dark'],
+      ['bookmark', 'Bookmark Folio', 'Right ribbon tab', '#7c2d12', '#f59e0b', '#ffffff', 'corporate'],
+      ['silkcurve', 'Silk Curve', 'S-curve header', '#831843', '#fb7185', '#ffffff', 'wave'],
+      ['trapezhdr', 'Trapezoid Header', 'Tilted header bar', '#065f46', '#a3e635', '#ffffff', 'diagonal'],
+      ['haloring', 'Halo Ring', 'Offset ring mark', '#1e1b4b', '#38bdf8', '#ffffff', 'wave'],
+      ['vaultedge', 'Vault Edge', 'Frame & steel rail', '#18181b', '#d4a017', '#ffffff', 'dark'],
+      ['zenslit', 'Zen Slit', 'Vertical slit rule', '#27272a', '#ef4444', '#ffffff', 'minimal'],
+      ['lagoonwave', 'Lagoon Wave', 'Wave & seal line', '#115e59', '#2dd4bf', '#ffffff', 'wave'],
+      ['vectorskew', 'Vector Skew', 'Skewed dual bars', '#3730a3', '#ec4899', '#ffffff', 'diagonal'],
+      ['velvetband', 'Velvet Band', 'Plum ribbon band', '#581c87', '#f5d0fe', '#ffffff', 'dark'],
+      ['horizonsplit', 'Horizon Split', 'Asymmetric split', '#0f172a', '#0ea5e9', '#ffffff', 'minimal'],
+      ['maritimepad', 'Maritime Pad', 'Hull wave banner', '#1e3a8a', '#f97316', '#ffffff', 'wave'],
+      ['kinetixhdr', 'Kinetix Header', 'Bolt angle rail', '#0f172a', '#84cc16', '#ffffff', 'dark'],
+      ['atelierarc', 'Atelier Arc', 'Brush curve edge', '#7c2d12', '#fbbf24', '#ffffff', 'wave'],
+      ['citadelpad', 'Citadel Pad', 'Stepped frame top', '#1f2937', '#60a5fa', '#ffffff', 'corporate'],
+      ['solsticepad', 'Solstice Pad', 'Sunburst angle cut', '#78350f', '#fb923c', '#ffffff', 'diagonal']
+    ];
+
+    const CARD_TEMPLATES = CARD_SPECS.map(([id, name, desc, p, a, bg, family]) => ({ id, name, desc, p, a, bg, family }));
+    const PAD_TEMPLATES = PAD_SPECS.map(([id, name, desc, p, a, bg, family]) => ({ id, name, desc, p, a, bg, family }));
+
+    const DEFAULT_STATE = {
+      mode: 'card',
+      sideTab: 'templates',
+      templateScope: 'mode',
+      templateFamily: 'all',
+      cardView: 'both',
+      sheetSide: 'front',
+      cardTemplate: 'navy',
+      padTemplate: 'executive',
+      primary: '#0f294a',
+      accent: '#d4a017',
+      globalFont: "'Inter', sans-serif",
+      logoDataUrl: '',
+      logoSize: 48,
+      blendWhite: true,
+      showQr: true,
+      watermark: true,
+      refDate: true,
+      signature: true,
+      zoom: 1,
+      company: 'NexaCore IT Solutions',
+      tagline: 'Software • Cloud • AI Automation',
+      reg: 'Reg No: C-189452/2026',
+      name: 'Md. Rakibul Hasan',
+      title: 'Founder & Managing Director',
+      phone1: '+880 1711-000111',
+      phone2: '+880 1812-222333',
+      email: 'hello@nexacoreit.com',
+      website: 'www.nexacoreit.com',
+      address: 'House 42, Road 11, Banani, Dhaka-1213, Bangladesh',
+      padSubject: 'Subject: Official Proposal & Service Confirmation',
+      padSignOff: 'Sincerely,',
+      letterHtml: `<p style="margin-bottom:12px;">Dear Valued Client,</p>
+<p style="margin-bottom:12px;">Thank you for trusting our organization. We deliver reliable software engineering, certified documentation, and cloud-ready business operations tailored to your needs.</p>
+<p style="margin-bottom:12px;">Click directly inside the subject, letter body, or sign-off to edit. Long letters automatically scale to stay strictly on one A4 page.</p>`
+    };
+
+    const state = { ...DEFAULT_STATE };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 2500);
+    }
+
+    function saveDraft(notify = false) {
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state));
+        if (notify) showToast('Draft saved!');
+      } catch (_) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.headingFont && !parsed.globalFont) parsed.globalFont = parsed.headingFont;
+        Object.assign(state, parsed);
+      } catch (_) {}
+    }
+
+    function resetDraft() {
+      try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (_) {}
+      Object.assign(state, { ...DEFAULT_STATE });
+      hydrateInputs();
+      syncLogoThumbnails();
+      renderPalettePresets();
+      renderQuickFontChips();
+      renderFontSelector();
+      renderTemplates();
+      syncFromInputs();
+      showToast('Draft reset to defaults.');
+    }
+
+    // Deterministic offline 21x21 QR matrix SVG generator
+    function buildQrSvg(text, size = 70) {
+      const input = String(text || 'https://example.com');
+      const n = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < input.length; i++) {
+        hash ^= input.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+      const drawFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+            const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const onCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            matrix[rr][cc] = (onBorder || onCenter) ? 1 : 0;
+          }
+        }
+      };
+      drawFinder(0, 0); drawFinder(0, n - 7); drawFinder(n - 7, 0);
+      for (let i = 8; i < n - 8; i++) { matrix[6][i] = i % 2 === 0 ? 1 : 0; matrix[i][6] = i % 2 === 0 ? 1 : 0; }
+      let seed = hash >>> 0;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const inFinder = (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8);
+          if (inFinder || r === 6 || c === 6) continue;
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          matrix[r][c] = ((seed >>> 29) & 1) ^ ((r + c) % 3 === 0 ? 1 : 0);
+        }
+      }
+      let rects = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (matrix[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" shape-rendering="crispEdges" style="display:block;background:#fff;">${rects}</svg>`;
+    }
+
+    function renderLogoElement(sizePx, onLightSurface) {
+      const s = Math.max(24, Math.min(84, Number(sizePx) || 48));
+      if (state.logoDataUrl) {
+        const blend = state.blendWhite && onLightSurface ? 'blend-multiply' : '';
+        return `<img src="${state.logoDataUrl}" alt="Company Logo" class="${blend}" style="height:${s}px;width:auto;max-width:${Math.round(s * 2.2)}px;object-fit:contain;display:block;flex-shrink:0;" />`;
+      }
+      const initials = state.company.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'CP';
+      const bg = onLightSurface ? state.primary : state.accent;
+      const fg = onLightSurface ? '#ffffff' : '#0f172a';
+      return `<div style="width:${s}px;height:${s}px;border-radius:10px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${Math.round(s * 0.4)}px;flex-shrink:0;">${escapeHtml(initials)}</div>`;
+    }
+
+    function iconSvg(type, color) {
+      const base = `width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"`;
+      if (type === 'phone') return `<svg ${base}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+      if (type === 'mail') return `<svg ${base}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`;
+      if (type === 'web') return `<svg ${base}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>`;
+      return `<svg ${base}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
+    }
+
+    function buildCardFront() {
+      const p = state.primary, a = state.accent, t = state.cardTemplate;
+      const tpl = CARD_TEMPLATES.find(x => x.id === t) || CARD_TEMPLATES[0];
+      const darkTemplates = new Set(['bold', 'goldfoil', 'carbon', 'eclipse', 'zigzag', 'vault', 'velvet', 'kinetix']);
+      const railTemplates = new Set(['sidebar', 'swiss', 'nordic']);
+      const isDark = darkTemplates.has(t);
+      const isRail = railTemplates.has(t);
+      const textCol = isDark ? '#f8fafc' : '#0f172a';
+      const subCol = isDark ? '#cbd5e1' : '#475569';
+      const icoCol = isDark ? a : p;
+
+      const decors = {
+        minimal:    `<div style="position:absolute;top:0;left:0;width:10px;height:100%;background:${p};"></div><div style="position:absolute;top:24px;right:24px;width:44px;height:4px;background:${a};border-radius:2px;"></div>`,
+        navy:       `<div style="position:absolute;top:0;right:0;width:36%;height:100%;background:${p};clip-path:polygon(20% 0,100% 0,100% 100%,0% 100%);"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:7px;background:${a};"></div>`,
+        gradient:   `<div style="position:absolute;inset:0;background:linear-gradient(135deg,${p} 0%,${a} 100%);clip-path:polygon(70% 0,100% 0,100% 100%,54% 100%);"></div>`,
+        editorial:  `<div style="position:absolute;inset:12px;border:1.5px solid ${a};border-radius:4px;pointer-events:none;"></div><div style="position:absolute;top:0;left:0;width:100%;height:8px;background:${p};"></div>`,
+        bold:       `<div style="position:absolute;inset:0;background:${p};"></div><div style="position:absolute;top:0;left:0;width:14px;height:100%;background:${a};"></div>`,
+        corporate:  `<div style="position:absolute;inset:0;background:#f8fafc;"></div><div style="position:absolute;top:0;left:0;width:100%;height:10px;background:${p};"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:10px;background:${a};"></div>`,
+        sidebar:    `<div style="position:absolute;top:0;left:0;width:128px;height:100%;background:${p};"></div><div style="position:absolute;top:0;left:128px;width:6px;height:100%;background:${a};"></div>`,
+        frame:      `<div style="position:absolute;top:12px;left:12px;width:38px;height:38px;border-top:4px solid ${p};border-left:4px solid ${p};"></div><div style="position:absolute;bottom:12px;right:12px;width:38px;height:38px;border-bottom:4px solid ${a};border-right:4px solid ${a};"></div>`,
+        goldfoil:   `<div style="position:absolute;inset:0;background:${p};"></div><div style="position:absolute;inset:10px;border:1.5px solid ${a};border-radius:4px;pointer-events:none;"></div>`,
+        pastel:     `<div style="position:absolute;inset:0;background:#fdf2f8;"></div><div style="position:absolute;top:-30px;right:-30px;width:180px;height:180px;border-radius:999px;background:${a}33;"></div>`,
+        ribbon:     `<div style="position:absolute;inset:0;background:linear-gradient(155deg,#ffffff 62%,${p} 62%);"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:8px;background:${a};"></div>`,
+        swiss:      `<div style="position:absolute;top:0;left:0;width:124px;height:100%;background:${p};"></div>`,
+        aurora:     `<div style="position:absolute;inset:0;background:radial-gradient(circle at 90% 15%,${a}36 0%,transparent 52%),#ffffff;"></div><div style="position:absolute;top:0;left:0;width:100%;height:5px;background:linear-gradient(90deg,${p},${a});"></div>`,
+        crimson:    `<div style="position:absolute;top:0;left:0;width:16px;height:100%;background:${p};"></div><div style="position:absolute;top:0;right:0;width:115px;height:100%;background:${a}1f;clip-path:polygon(35% 0,100% 0,100% 100%,0% 100%);"></div>`,
+        emerald:    `<div style="position:absolute;inset:0;background:#f0fdf4;"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:14px;background:${p};"></div><div style="position:absolute;bottom:14px;left:0;width:45%;height:5px;background:${a};"></div>`,
+        cobalt:     `<div style="position:absolute;top:0;right:0;width:28px;height:100%;background:${p};"></div><div style="position:absolute;top:0;right:28px;width:6px;height:100%;background:${a};"></div>`,
+        terracotta: `<div style="position:absolute;inset:0;background:#fff7ed;"></div><div style="position:absolute;bottom:-55px;right:-40px;width:210px;height:210px;border-radius:999px;background:${p};"></div><div style="position:absolute;top:0;left:0;width:90px;height:7px;background:${a};"></div>`,
+        plum:       `<div style="position:absolute;top:0;right:0;width:30%;height:100%;background:linear-gradient(180deg,${p},${a});"></div>`,
+        slatepro:   `<div style="position:absolute;inset:14px;border-top:2px solid ${p};border-bottom:2px solid ${a};pointer-events:none;"></div>`,
+        amberline:  `<div style="position:absolute;top:0;left:0;width:100%;height:12px;background:${a};"></div><div style="position:absolute;top:12px;left:0;width:34%;height:5px;background:${p};"></div>`,
+        nordic:     `<div style="position:absolute;top:0;left:0;width:118px;height:100%;background:${p};"></div><div style="position:absolute;bottom:0;left:118px;right:0;height:6px;background:${a};"></div>`,
+        monarch:    `<div style="position:absolute;inset:0;background:#eff6ff;"></div><div style="position:absolute;top:0;left:0;width:100%;height:12px;background:${p};"></div><div style="position:absolute;inset:18px;border:1px solid ${a}88;pointer-events:none;"></div>`,
+        sage:       `<div style="position:absolute;inset:0;background:#f7fee7;"></div><div style="position:absolute;inset:11px;border:2px solid ${p};border-radius:6px;pointer-events:none;"></div>`,
+        carbon:     `<div style="position:absolute;inset:0;background:${p};background-image:radial-gradient(${a}2e 1px,transparent 1px);background-size:14px 14px;"></div><div style="position:absolute;left:0;top:0;width:8px;height:100%;background:${a};"></div>`,
+        rosewood:   `<div style="position:absolute;inset:0;background:#fff1f2;"></div><div style="position:absolute;top:0;right:0;width:42%;height:100%;background:${p};clip-path:polygon(38% 0,100% 0,100% 100%,0% 100%);"></div><div style="position:absolute;top:0;left:0;width:100%;height:6px;background:${a};"></div>`,
+        tidewave:   `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M0,240 Q140,190 280,245 T560,220 L560,320 L0,320 Z" fill="${p}" opacity="0.92"/><path d="M0,256 Q140,210 280,262 T560,240 L560,320 L0,320 Z" fill="${a}" opacity="0.75"/></svg>`,
+        chevronx:   `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polygon points="410,0 560,0 560,320 410,320 495,160" fill="${p}"/><polygon points="382,0 410,0 495,160 410,320 382,320 467,160" fill="${a}"/></svg>`,
+        archway:    `<div style="position:absolute;top:-40px;right:-60px;width:240px;height:390px;border-radius:190px 0 0 190px;background:${p}16;border-left:6px solid ${a};pointer-events:none;"></div>`,
+        notchcut:   `<div style="position:absolute;top:0;right:0;width:155px;height:100%;background:${p};clip-path:polygon(28% 0,100% 0,100% 100%,0% 100%,22% 52%);"></div><div style="position:absolute;top:0;left:0;width:100%;height:6px;background:${a};"></div>`,
+        dune:       `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M0,215 C160,150 320,295 560,200 L560,320 L0,320 Z" fill="${p}26"/><path d="M0,255 C190,210 360,315 560,248 L560,320 L0,320 Z" fill="${a}55"/></svg>`,
+        prismcut:   `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polygon points="340,0 560,0 560,175 430,110" fill="${p}"/><polygon points="430,110 560,175 560,320 370,320" fill="${a}" opacity="0.88"/></svg>`,
+        eclipse:    `<div style="position:absolute;inset:0;background:${p};"></div><div style="position:absolute;right:-75px;top:24px;width:270px;height:270px;border-radius:999px;box-shadow:inset 22px 0 0 ${a};opacity:0.85;"></div>`,
+        origami:    `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polygon points="430,0 560,0 560,120" fill="${p}"/><polygon points="430,0 560,120 452,102" fill="${a}"/></svg>`,
+        ripple:     `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><circle cx="515" cy="275" r="130" fill="none" stroke="${p}" stroke-width="3" opacity="0.25"/><circle cx="515" cy="275" r="95" fill="none" stroke="${a}" stroke-width="4" opacity="0.55"/><circle cx="515" cy="275" r="60" fill="none" stroke="${p}" stroke-width="2" opacity="0.35"/></svg>`,
+        zigzag:     `<div style="position:absolute;inset:0;background:${p};"></div><svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polyline points="0,305 35,280 70,305 105,280 140,305 175,280 210,305 245,280 280,305 315,280 350,305 385,280 420,305 455,280 490,305 525,280 560,305" fill="none" stroke="${a}" stroke-width="6"/></svg>`,
+        folio:      `<div style="position:absolute;top:0;right:48px;width:46px;height:110px;background:${a};border-bottom-left-radius:10px;border-bottom-right-radius:10px;"></div><div style="position:absolute;top:0;left:0;width:100%;height:8px;background:${p};"></div>`,
+        swirl:      `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M360,0 C440,95 330,190 475,320 L560,320 L560,0 Z" fill="${p}" opacity="0.9"/><path d="M395,0 C475,95 365,190 510,320 L560,320 L560,0 Z" fill="${a}" opacity="0.65"/></svg>`,
+        trapezoid:  `<div style="position:absolute;top:0;left:0;width:100%;height:32px;background:${p};clip-path:polygon(0 0,100% 0,94% 100%,4% 100%);"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:7px;background:${a};"></div>`,
+        halo:       `<div style="position:absolute;right:110px;top:36px;width:230px;height:230px;border-radius:999px;border:16px solid ${a}33;pointer-events:none;"></div><div style="position:absolute;left:0;top:0;width:8px;height:100%;background:${p};"></div>`,
+        vault:      `<div style="position:absolute;inset:0;background:${p};"></div><div style="position:absolute;inset:12px;border:2px solid ${a}66;border-radius:8px;pointer-events:none;"></div><div style="position:absolute;left:0;top:40px;bottom:40px;width:6px;background:${a};"></div>`,
+        kanji:      `<div style="position:absolute;top:24px;bottom:24px;left:22px;width:4px;background:${p};"></div><div style="position:absolute;top:42px;bottom:42px;left:32px;width:4px;background:${a};"></div>`,
+        lagoon:     `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M0,260 Q180,210 350,275 T560,245 L560,320 L0,320 Z" fill="${p}"/><path d="M0,278 Q180,235 350,290 T560,268 L560,320 L0,320 Z" fill="${a}"/></svg>`,
+        vector:     `<div style="position:absolute;bottom:18px;left:-20px;width:260px;height:12px;background:${a};transform:skewX(-28deg);opacity:0.85;"></div><div style="position:absolute;top:0;right:0;width:18px;height:100%;background:${p};"></div>`,
+        velvet:     `<div style="position:absolute;inset:0;background:radial-gradient(circle at 15% 15%,${a}33,transparent 48%),${p};"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:6px;background:${a};"></div>`,
+        horizon:    `<div style="position:absolute;top:52%;left:0;right:0;height:2px;background:${a}66;"></div><div style="position:absolute;top:0;left:0;width:100%;height:8px;background:${p};"></div>`,
+        maritime:   `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M0,0 L560,0 L560,72 Q390,115 240,56 T0,82 Z" fill="${p}"/><path d="M0,78 Q240,54 390,110 T560,70 L560,84 Q390,124 240,68 T0,92 Z" fill="${a}"/></svg>`,
+        kinetix:    `<div style="position:absolute;inset:0;background:${p};"></div><svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polygon points="365,0 420,0 385,155 445,155 340,320 375,180 320,180" fill="${a}" opacity="0.32"/></svg>`,
+        atelier:    `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M-20,275 C120,210 240,340 420,245 C495,205 535,235 580,215 L580,340 L-20,340 Z" fill="${a}" opacity="0.55"/></svg>`,
+        citadel:    `<div style="position:absolute;top:0;left:0;right:0;height:14px;background:${p};"></div><div style="position:absolute;top:14px;left:24px;width:90px;height:8px;background:${a};"></div><div style="position:absolute;bottom:0;right:0;width:140px;height:10px;background:${p};"></div>`,
+        solstice:   `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><polygon points="560,0 330,0 560,210" fill="${a}" opacity="0.35"/><polygon points="560,0 430,0 560,120" fill="${p}" opacity="0.88"/></svg>`
+      };
+
+      const qrUrl = state.website ? (state.website.startsWith('http') ? state.website : 'https://' + state.website) : (state.phone1 || state.email || state.company);
+      const baseBg = (tpl.bg && !isDark && !decors[t]?.includes('position:absolute;inset:0;background:')) ? `background:${tpl.bg};` : '';
+
+      return `
+        <div class="vc-canvas" style="${baseBg}">
+          ${decors[t] || decors.minimal}
+          <div style="position:relative;z-index:2;height:100%;padding:24px 28px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:11px;max-width:74%;">
+              ${renderLogoElement(Math.min(state.logoSize, 52), !isDark && !isRail)}
+              <div>
+                <div style="font-size:16px;font-weight:800;color:${(isDark || isRail) ? '#fff' : p};line-height:1.15;">${escapeHtml(state.company)}</div>
+                ${state.tagline ? `<div style="font-size:10px;font-weight:600;color:${(isDark || isRail) ? a : subCol};margin-top:2px;">${escapeHtml(state.tagline)}</div>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:21px;font-weight:800;color:${textCol};line-height:1.15;">${escapeHtml(state.name)}</div>
+              <div style="font-size:11px;font-weight:700;color:${isDark ? a : p};text-transform:uppercase;letter-spacing:0.6px;margin-top:2px;">${escapeHtml(state.title)}</div>
+              <div style="width:36px;height:2.5px;background:${a};margin-top:6px;"></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:${subCol};max-width:68%;font-weight:500;">
+              ${state.phone1 ? `<div style="display:flex;align-items:center;gap:7px;">${iconSvg('phone', icoCol)}<span>${escapeHtml(state.phone1)}${state.phone2 ? ' | ' + escapeHtml(state.phone2) : ''}</span></div>` : ''}
+              ${state.email ? `<div style="display:flex;align-items:center;gap:7px;">${iconSvg('mail', icoCol)}<span>${escapeHtml(state.email)}</span></div>` : ''}
+              ${state.website ? `<div style="display:flex;align-items:center;gap:7px;">${iconSvg('web', icoCol)}<span>${escapeHtml(state.website)}</span></div>` : ''}
+              ${state.address ? `<div style="display:flex;align-items:flex-start;gap:7px;">${iconSvg('loc', icoCol)}<span style="line-height:1.25;">${escapeHtml(state.address)}</span></div>` : ''}
+            </div>
+          </div>
+
+          ${state.showQr ? `
+            <div style="position:absolute;z-index:3;right:22px;top:50%;transform:translateY(-50%);background:#fff;padding:6px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.14);text-align:center;">
+              ${buildQrSvg(qrUrl, 70)}
+              <div style="font-size:7.5px;font-weight:700;color:#334155;margin-top:3px;letter-spacing:0.4px;">SCAN ME</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function buildCardBack() {
+      const p = state.primary, a = state.accent, t = state.cardTemplate;
+      const lightBacks = new Set(['minimal', 'corporate', 'frame', 'pastel', 'swiss', 'aurora', 'emerald', 'terracotta', 'slatepro', 'amberline', 'monarch', 'sage', 'rosewood', 'tidewave', 'archway', 'dune', 'ripple', 'folio', 'swirl', 'halo', 'kanji', 'lagoon', 'horizon', 'atelier', 'citadel', 'solstice']);
+      const isLight = lightBacks.has(t);
+      const bg = (t === 'gradient' || t === 'plum' || t === 'prismcut' || t === 'origami')
+        ? `background:linear-gradient(135deg,${p} 0%,${a} 100%);`
+        : (isLight ? `background:#f8fafc;border-top:8px solid ${p};border-bottom:8px solid ${a};` : `background:${p};`);
+
+      return `
+        <div class="vc-canvas" style="${bg}display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;">
+          ${(t === 'editorial' || t === 'goldfoil' || t === 'monarch' || t === 'sage' || t === 'vault') ? `<div style="position:absolute;inset:14px;border:1.5px solid ${a};border-radius:4px;pointer-events:none;"></div>` : ''}
+          ${(t === 'carbon' || t === 'zigzag') ? `<div style="position:absolute;inset:0;background-image:radial-gradient(${a}26 1px,transparent 1px);background-size:14px 14px;pointer-events:none;"></div>` : ''}
+          ${(t === 'tidewave' || t === 'dune' || t === 'lagoon' || t === 'swellwave') ? `<svg viewBox="0 0 560 320" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><path d="M0,255 Q140,210 280,260 T560,235 L560,320 L0,320 Z" fill="${a}" opacity="0.28"/></svg>` : ''}
+          <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:9px;">
+            ${renderLogoElement(Math.min(state.logoSize + 14, 76), isLight)}
+            <div style="font-size:21px;font-weight:800;color:${isLight ? p : '#ffffff'};">${escapeHtml(state.company)}</div>
+            ${state.tagline ? `<div style="font-size:11px;font-weight:600;color:${isLight ? '#475569' : a};letter-spacing:0.8px;">${escapeHtml(state.tagline)}</div>` : ''}
+            <div style="width:46px;height:2px;background:${a};margin:2px 0;"></div>
+            <div style="font-size:11px;color:${isLight ? '#334155' : '#e2e8f0'};">${escapeHtml(state.website || state.email)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPadHtml(editable) {
+      const p = state.primary, a = state.accent, t = state.padTemplate;
+      const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+      const darkHeaders = new Set(['executive', 'splitbanner', 'grid', 'darkribbon', 'carbonpro', 'geometric']);
+      const darkHeader = darkHeaders.has(t);
+
+      const contactRight = `<div style="text-align:right;font-size:10.5px;color:${darkHeader ? '#e2e8f0' : '#475569'};line-height:1.5;">
+        ${state.phone1 ? `<div>${escapeHtml(state.phone1)}</div>` : ''}
+        ${state.email ? `<div>${escapeHtml(state.email)}</div>` : ''}
+        ${state.reg ? `<div>${escapeHtml(state.reg)}</div>` : ''}
+      </div>`;
+
+      const brandLeft = (onLight) => `<div style="display:flex;align-items:center;gap:14px;">
+        ${renderLogoElement(Math.min(state.logoSize + 6, 78), onLight)}
+        <div>
+          <div style="font-size:22.5px;font-weight:800;color:${onLight ? p : '#ffffff'};line-height:1.15;">${escapeHtml(state.company)}</div>
+          ${state.tagline ? `<div style="font-size:11.5px;color:${onLight ? a : a};font-weight:600;margin-top:2px;">${escapeHtml(state.tagline)}</div>` : ''}
+        </div>
+      </div>`;
+
+      let header = '';
+      switch (t) {
+        case 'accentbar':
+        case 'siderail':
+        case 'slateclean':
+        case 'notchrail':
+        case 'zenslit':
+          header = `<div style="padding:28px 46px 18px 66px;position:relative;border-bottom:2.5px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            <div style="position:absolute;left:0;top:0;width:18px;height:100%;background:${p};${t === 'notchrail' ? 'clip-path:polygon(0 0,100% 0,100% 42%,65% 50%,100% 58%,100% 100%,0 100%);' : ''}"></div>
+            <div style="position:absolute;left:18px;top:0;width:5px;height:100%;background:${a};"></div>
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'topline':
+        case 'emeraldline':
+        case 'horizonsplit':
+          header = `<div style="padding:26px 46px 18px;border-top:5px solid ${p};border-bottom:1.5px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'splitbanner':
+        case 'grid':
+        case 'darkribbon':
+        case 'carbonpro':
+        case 'geometric':
+        case 'executive':
+        case 'skewslash':
+        case 'chevronhdr':
+        case 'obsidianbar':
+        case 'zigzaghdr':
+        case 'trapezhdr':
+        case 'vectorskew':
+        case 'velvetband':
+        case 'kinetixhdr':
+        case 'solsticepad': {
+          const bg = t === 'splitbanner'
+            ? `linear-gradient(120deg,${p} 0%,${a} 100%);`
+            : t === 'grid'
+              ? `${p};background-image:radial-gradient(${a}38 1px,transparent 1px);background-size:16px 16px;`
+              : (t === 'geometric' || t === 'skewslash' || t === 'vectorskew' || t === 'solsticepad')
+                ? `linear-gradient(108deg,${p} 66%,${a} 66%);`
+                : p;
+          header = `<div style="background:${bg};color:#fff;padding:30px 46px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:5px solid ${a};position:relative;overflow:hidden;">
+            ${t === 'chevronhdr' ? `<div style="position:absolute;right:-10px;top:0;bottom:0;width:72px;background:${a};clip-path:polygon(35% 0,100% 0,100% 100%,35% 100%,0 50%);"></div>` : ''}
+            ${brandLeft(false)}${contactRight}
+          </div>`;
+          break;
+        }
+        case 'swellwave':
+        case 'rippleband':
+        case 'silkcurve':
+        case 'lagoonwave':
+        case 'maritimepad':
+        case 'atelierarc':
+          header = `<div style="position:relative;padding:28px 46px 32px;display:flex;justify-content:space-between;align-items:center;overflow:hidden;">
+            <svg viewBox="0 0 794 140" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+              <path d="M0,0 L794,0 L794,95 Q590,145 395,88 T0,108 Z" fill="${p}" opacity="0.14"/>
+              <path d="M0,104 Q395,84 590,132 T794,92 L794,104 Q590,144 395,96 T0,114 Z" fill="${a}"/>
+            </svg>
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;width:100%;">${brandLeft(true)}${contactRight}</div>
+          </div>`;
+          break;
+        case 'archribbon':
+        case 'haloring':
+          header = `<div style="padding:26px 46px 20px;border-bottom:3px solid ${a};display:flex;justify-content:space-between;align-items:center;background:radial-gradient(circle at 86% 20%,${a}24,transparent 42%);">
+            ${brandLeft(true)}
+            <div style="padding:7px 16px;border-radius:999px;border:2px solid ${p};color:${p};font-size:10px;font-weight:800;">${escapeHtml(state.reg || 'CERTIFIED')}</div>
+          </div>`;
+          break;
+        case 'foldcorner':
+          header = `<div style="position:relative;padding:28px 46px 20px;border-bottom:3px solid ${p};display:flex;justify-content:space-between;align-items:center;overflow:hidden;">
+            <div style="position:absolute;top:0;right:0;width:96px;height:96px;background:${a};clip-path:polygon(0 0,100% 0,100% 100%);opacity:0.25;"></div>
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;width:100%;">${brandLeft(true)}${contactRight}</div>
+          </div>`;
+          break;
+        case 'bookmark':
+          header = `<div style="position:relative;padding:28px 46px 20px;border-bottom:3px solid ${p};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}
+            <div style="display:flex;align-items:center;gap:12px;">${contactRight}<div style="width:22px;height:66px;background:${a};border-bottom-left-radius:6px;border-bottom-right-radius:6px;"></div></div>
+          </div>`;
+          break;
+        case 'vaultedge':
+        case 'citadelpad':
+          header = `<div style="margin:18px 24px 0;padding:22px 34px 18px;border:2px solid ${p};border-top:8px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'serif':
+          header = `<div style="padding:26px 46px 18px;border-top:8px solid ${p};border-bottom:2px solid ${a};text-align:center;">
+            <div style="display:flex;justify-content:center;align-items:center;gap:12px;">${renderLogoElement(Math.min(state.logoSize + 6, 74), true)}<div style="text-align:left;"><div style="font-size:23px;font-weight:800;color:${p};">${escapeHtml(state.company)}</div>${state.tagline ? `<div style="font-size:11.5px;color:${a};font-weight:600;">${escapeHtml(state.tagline)}</div>` : ''}</div></div>
+            <div style="margin-top:8px;font-size:10.5px;color:#475569;">${[state.phone1, state.email, state.reg].filter(Boolean).map(escapeHtml).join('  •  ')}</div>
+          </div>`;
+          break;
+        case 'bordered':
+        case 'royalframe':
+          header = `<div style="margin:18px 24px 0;padding:22px 34px 18px;border:3px double ${p};outline:1px solid ${a};outline-offset:-7px;display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'wave':
+        case 'watermarkband':
+          header = `<div style="background:linear-gradient(90deg,${p}18,${a}18);padding:28px 46px 22px;border-bottom:4px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'stamp':
+        case 'crimsonseal':
+          header = `<div style="padding:26px 46px 18px;border-bottom:3px solid ${p};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}
+            <div style="border:2px dashed ${a};border-radius:999px;padding:8px 14px;font-size:9.5px;font-weight:800;color:${p};text-transform:uppercase;letter-spacing:0.8px;">Official Seal</div>
+          </div>`;
+          break;
+        case 'dualbar':
+          header = `<div style="border-top:10px solid ${p};border-bottom:6px solid ${a};padding:22px 46px;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'crest':
+          header = `<div style="padding:26px 46px 18px;border-bottom:2px solid ${p};display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">
+            <div style="padding:8px 16px;border:1.5px solid ${a};border-radius:10px;display:inline-flex;align-items:center;gap:12px;">${renderLogoElement(54, true)}<span style="font-size:22px;font-weight:800;color:${p};">${escapeHtml(state.company)}</span></div>
+            <div style="font-size:10.5px;color:#475569;">${[state.tagline, state.phone1, state.email].filter(Boolean).map(escapeHtml).join('  •  ')}</div>
+          </div>`;
+          break;
+        case 'ledger':
+        case 'architectural':
+          header = `<div style="padding:24px 46px 16px;border-top:6px solid ${a};border-bottom:2px solid ${p};display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'modernpill':
+          header = `<div style="padding:26px 46px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;">
+            ${brandLeft(true)}
+            <span style="padding:6px 14px;border-radius:999px;background:${a}22;color:${p};font-size:10.5px;font-weight:800;border:1px solid ${a};">${escapeHtml(state.reg || 'OFFICIAL')}</span>
+          </div>`;
+          break;
+        case 'monogram':
+          header = `<div style="padding:26px 46px 18px;border-left:12px solid ${a};border-bottom:3px solid ${p};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+          break;
+        case 'indigoarc':
+          header = `<div style="background:${p};color:#fff;padding:28px 46px 26px;border-bottom-left-radius:36px;border-bottom-right-radius:36px;border-bottom:5px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(false)}${contactRight}
+          </div>`;
+          break;
+        default:
+          header = `<div style="padding:28px 46px 18px;border-top:9px solid ${p};border-bottom:2px solid ${a};display:flex;justify-content:space-between;align-items:center;">
+            ${brandLeft(true)}${contactRight}
+          </div>`;
+      }
+
+      const footerBg = darkHeader ? p : '#f8fafc';
+      const footerFg = darkHeader ? '#ffffff' : '#334155';
+
+      return `
+        <div class="pad-canvas">
+          ${header}
+          ${state.watermark ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0.07;z-index:0;">${renderLogoElement(84, true).replace(/height:\d+px/, 'height:220px').replace(/max-width:\d+px/, 'max-width:440px')}</div>` : ''}
+          <div style="position:relative;z-index:2;flex:1;padding:24px 50px;display:flex;flex-direction:column;overflow:hidden;">
+            ${state.refDate ? `<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#334155;padding-bottom:10px;margin-bottom:18px;border-bottom:1px dashed #cbd5e1;"><span>Ref: ___________________</span><span>Date: ${today}</span></div>` : ''}
+            <div ${editable ? 'contenteditable="true" oninput="onSubjectInput(this)"' : ''} class="pad-editable" style="font-size:14px;font-weight:700;color:${p};margin-bottom:14px;">${escapeHtml(state.padSubject)}</div>
+            <div ${editable ? 'contenteditable="true" oninput="onLetterInput(this)"' : ''} class="pad-editable" style="font-size:13.5px;line-height:1.72;color:#1e293b;flex:1;overflow:hidden;">${state.letterHtml}</div>
+            ${state.signature ? `<div style="margin-top:24px;display:flex;justify-content:space-between;align-items:flex-end;">
+              <div style="width:230px;border-top:1.5px solid #334155;padding-top:6px;">
+                <div ${editable ? 'contenteditable="true" oninput="onSignOffInput(this)"' : ''} class="pad-editable" style="font-size:11.5px;font-style:italic;color:#475569;margin-bottom:4px;">${escapeHtml(state.padSignOff)}</div>
+                <div style="font-size:12px;font-weight:700;color:${p};">${escapeHtml(state.name)}</div>
+                <div style="font-size:10.5px;color:#64748b;">${escapeHtml(state.title)}</div>
+              </div>
+              <div style="width:175px;border-top:1px dashed #94a3b8;padding-top:6px;text-align:center;font-size:10.5px;color:#64748b;">Authorized Signature &amp; Seal</div>
+            </div>` : ''}
+          </div>
+          <div style="position:relative;z-index:2;background:${footerBg};color:${footerFg};border-top:4px solid ${a};padding:14px 46px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:10.5px;">
+            <span style="display:flex;align-items:center;gap:6px;">${iconSvg('loc', darkHeader ? a : p)}${escapeHtml(state.address)}</span>
+            <span style="display:flex;align-items:center;gap:12px;">${escapeHtml(state.website)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function onSubjectInput(el) {
+      state.padSubject = el.textContent.trim() || DEFAULT_STATE.padSubject;
+      saveDraft();
+      syncPrintSheet();
+    }
+
+    function onSignOffInput(el) {
+      state.padSignOff = el.textContent.trim() || DEFAULT_STATE.padSignOff;
+      saveDraft();
+      syncPrintSheet();
+    }
+
+    function onLetterInput(el) {
+      state.letterHtml = el.innerHTML;
+      saveDraft();
+      syncPrintSheet();
+    }
+
+    function buildCardSheetPage(side) {
+      const cardBuilder = side === 'back' ? buildCardBack : buildCardFront;
+      const cells = Array.from({ length: 10 }, () => `<div class="a4-card-cell">${cardBuilder()}</div>`).join('');
+      return `<div class="a4-page"><div class="a4-cards-grid">${cells}</div></div>`;
+    }
+
+    function buildPrintSheetHtml() {
+      if (state.mode === 'pad') {
+        return `<div class="a4-page"><div class="a4-pad-shell">${buildPadHtml(false)}</div></div>`;
+      }
+      if (state.sheetSide === 'both') {
+        return buildCardSheetPage('front') + buildCardSheetPage('back');
+      }
+      return buildCardSheetPage(state.sheetSide);
+    }
+
+    function autoFitPadPrintScale() {
+      if (state.mode !== 'pad') return;
+      const printSheet = document.getElementById('print-sheet');
+      const padEl = printSheet.querySelector('.pad-canvas');
+      const shell = printSheet.querySelector('.a4-pad-shell');
+      if (!padEl || !shell) return;
+      const contentHeight = padEl.scrollHeight;
+      const targetHeight = 1123;
+      const scale = contentHeight > targetHeight ? Math.max(0.72, targetHeight / contentHeight) : 1;
+      shell.style.setProperty('--pad-print-scale', scale.toFixed(4));
+    }
+
+    function syncPrintSheet() {
+      document.getElementById('print-sheet').innerHTML = buildPrintSheetHtml();
+      autoFitPadPrintScale();
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('stage');
+      if (state.mode === 'card') {
+        let out = '';
+        if (state.cardView === 'front' || state.cardView === 'both') {
+          out += `<div><div class="no-print text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Front Side (3.5" × 2")</div>${buildCardFront()}</div>`;
+        }
+        if (state.cardView === 'back' || state.cardView === 'both') {
+          out += `<div><div class="no-print text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Back Side (3.5" × 2")</div>${buildCardBack()}</div>`;
+        }
+        stage.innerHTML = out;
+      } else {
+        stage.innerHTML = `<div><div class="no-print text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Company Letterhead Pad (A4 — Strictly 1 Page)</div>${buildPadHtml(true)}</div>`;
+      }
+      syncPrintSheet();
+      if (!document.getElementById('print-modal').classList.contains('hidden')) {
+        renderModalSheet();
+      }
+    }
+
+    function renderModalSheet() {
+      const mount = document.getElementById('modal-sheet-mount');
+      mount.innerHTML = document.getElementById('print-sheet').innerHTML;
+      const scale = window.innerWidth < 860 ? Math.max(0.38, (window.innerWidth - 36) / 794) : 0.74;
+      mount.style.setProperty('--modal-scale', scale.toFixed(3));
+    }
+
+    function openPrintModal() {
+      const sideCtrl = document.getElementById('modal-side-controls');
+      const title = document.getElementById('modal-title');
+      const sub = document.getElementById('modal-subtitle');
+      const printBtn = document.getElementById('modal-print-label');
+
+      if (state.mode === 'card') {
+        sideCtrl.classList.remove('hidden'); sideCtrl.classList.add('flex');
+        title.textContent = 'Visiting Card A4 Sheet Preview (10 Cards / Page)';
+        sub.textContent = '2 columns × 5 rows with dashed cut guides';
+        printBtn.textContent = state.sheetSide === 'both' ? 'Print A4 Sheet (Front + Back)' : 'Print A4 Sheet (10 Cards)';
+      } else {
+        sideCtrl.classList.add('hidden'); sideCtrl.classList.remove('flex');
+        title.textContent = 'Company Letterhead Pad A4 Preview (1 Page)';
+        sub.textContent = 'Exact 210mm × 297mm • Auto-fitted to prevent page 2 spill';
+        printBtn.textContent = 'Print A4 Pad (1 Page)';
+      }
+      syncPrintSheet();
+      renderModalSheet();
+      const modal = document.getElementById('print-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closePrintModal() {
+      const modal = document.getElementById('print-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function setSheetSide(side) {
+      state.sheetSide = side;
+      ['front', 'back', 'both'].forEach(s => {
+        const b = document.getElementById('side-' + s);
+        b.className = s === side
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      document.getElementById('modal-print-label').textContent = side === 'both' ? 'Print A4 Sheet (Front + Back)' : 'Print A4 Sheet (10 Cards)';
+      syncPrintSheet();
+      renderModalSheet();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const isCard = mode === 'card';
+      document.getElementById('tab-card').className = isCard
+        ? 'flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition'
+        : 'flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tab-pad').className = !isCard
+        ? 'flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-blue-700 shadow-sm transition'
+        : 'flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('card-side-bar').classList.toggle('hidden', !isCard);
+      document.getElementById('pad-hint').classList.toggle('hidden', isCard);
+      document.getElementById('pad-hint').classList.toggle('flex', !isCard);
+      document.getElementById('card-options').classList.toggle('hidden', !isCard);
+      document.getElementById('pad-options').classList.toggle('hidden', isCard);
+      document.getElementById('preview-sheet-btn').textContent = isCard ? '10-Up Sheet Preview' : '1-Page Pad Preview';
+      document.getElementById('header-print-label').textContent = isCard ? 'Print (10-Up)' : 'Print (1 Page)';
+
+      renderTemplates();
+      saveDraft();
+      fitZoom();
+      renderStage();
+    }
+
+    function setSideTab(tab) {
+      state.sideTab = tab;
+      ['templates', 'company', 'details'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('stab-' + t);
+        btn.className = t === tab
+          ? 'flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-blue-600 text-blue-700 bg-blue-50/40'
+          : 'flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    function setCardView(view) {
+      state.cardView = view;
+      ['both', 'front', 'back'].forEach(v => {
+        const b = document.getElementById('cv-' + v);
+        b.className = v === view
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      renderStage();
+    }
+
+    function renderQuickFontChips() {
+      const container = document.getElementById('quick-font-chips');
+      if (!container) return;
+      container.innerHTML = QUICK_FONT_CHIPS.map(name => {
+        const font = FONT_LIBRARY.find(f => f.name === name);
+        if (!font) return '';
+        const active = state.globalFont === font.stack;
+        return `<button type="button" onclick="selectFontStack('${escapeHtml(font.stack)}')" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(name)}</button>`;
+      }).join('');
+    }
+
+    function selectFontStack(stack) {
+      state.globalFont = stack;
+      const sel = document.getElementById('globalFontSelect');
+      if (sel) sel.value = stack;
+      renderQuickFontChips();
+      syncFromInputs();
+    }
+
+    function renderFontSelector() {
+      const q = (document.getElementById('font-search')?.value || '').trim().toLowerCase();
+      const filtered = FONT_LIBRARY.filter(f => !q || f.name.toLowerCase().includes(q));
+      const list = filtered.length ? filtered : FONT_LIBRARY;
+      document.getElementById('font-count-badge').textContent = `${FONT_LIBRARY.length} Fonts`;
+
+      const sel = document.getElementById('globalFontSelect');
+      if (!sel) return;
+      const options = [...list];
+      if (!options.some(f => f.stack === state.globalFont)) {
+        const cur = FONT_LIBRARY.find(f => f.stack === state.globalFont);
+        if (cur) options.unshift(cur);
+      }
+      sel.innerHTML = options.map(f => `<option value="${escapeHtml(f.stack)}" ${f.stack === state.globalFont ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+      updateFontPreview();
+    }
+
+    function updateFontPreview() {
+      const el = document.getElementById('font-live-preview');
+      if (!el) return;
+      el.style.fontFamily = state.globalFont;
+      const meta = FONT_LIBRARY.find(f => f.stack === state.globalFont);
+      el.textContent = `${meta ? meta.name : 'Font'}: The quick brown fox jumps over the lazy dog.`;
+    }
+
+    function renderPalettePresets() {
+      const container = document.getElementById('palette-presets');
+      if (!container) return;
+      container.innerHTML = PALETTE_PRESETS.map(pr => `
+        <button type="button" onclick="applyPalette('${pr.p}','${pr.a}')" title="${escapeHtml(pr.label)}" class="h-7 rounded-lg overflow-hidden flex border border-slate-300 hover:scale-105 transition">
+          <span class="w-2/3 h-full" style="background:${pr.p}"></span>
+          <span class="w-1/3 h-full" style="background:${pr.a}"></span>
+        </button>
+      `).join('');
+    }
+
+    function applyPalette(p, a) {
+      state.primary = p;
+      state.accent = a;
+      document.getElementById('input-primary').value = p;
+      document.getElementById('input-accent').value = a;
+      saveDraft();
+      syncFromInputs();
+    }
+
+    function setTemplateScope(scope) {
+      state.templateScope = scope;
+      saveDraft();
+      renderTemplates();
+    }
+
+    function setTemplateFamily(family) {
+      state.templateFamily = family;
+      saveDraft();
+      renderTemplates();
+    }
+
+    function renderMiniTemplatePreview(t, kind) {
+      const p = t.p, a = t.a;
+      const shapeSvg = (w, h) => {
+        if (t.family === 'wave') {
+          return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;"><path d="M0,0 L${w},0 L${w},${h * 0.55} Q${w * 0.65},${h * 0.92} ${w * 0.35},${h * 0.52} T0,${h * 0.68} Z" fill="${p}"/><path d="M0,${h * 0.62} Q${w * 0.35},${h * 0.46} ${w * 0.65},${h * 0.85} T${w},${h * 0.52} L${w},${h} L0,${h} Z" fill="${a}" opacity="0.85"/></svg>`;
+        }
+        if (t.family === 'diagonal') {
+          return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;"><polygon points="0,0 ${w * 0.72},0 ${w * 0.42},${h} 0,${h}" fill="${p}"/><polygon points="${w * 0.66},0 ${w},0 ${w},${h} ${w * 0.36},${h}" fill="${a}"/></svg>`;
+        }
+        if (t.family === 'dark') {
+          return `<div style="position:absolute;inset:0;background:${p};"></div><div style="position:absolute;left:0;top:0;width:24%;height:100%;background:${a};"></div>`;
+        }
+        if (t.family === 'minimal') {
+          return `<div style="position:absolute;inset:0;background:#ffffff;"></div><div style="position:absolute;left:0;top:0;width:10%;height:100%;background:${p};"></div><div style="position:absolute;top:24%;left:18%;width:52%;height:4px;background:${a};border-radius:2px;"></div>`;
+        }
+        return `<div style="position:absolute;inset:0;background:#f8fafc;"></div><div style="position:absolute;top:0;left:0;width:100%;height:28%;background:${p};"></div><div style="position:absolute;bottom:0;left:0;width:100%;height:14%;background:${a};"></div>`;
+      };
+
+      if (kind === 'pad') {
+        return `<div class="h-14 w-10 mx-auto mb-1.5 rounded-[3px] overflow-hidden relative border border-black/10 bg-white">${shapeSvg(40, 56)}</div>`;
+      }
+      return `<div class="aspect-[3.5/2] w-full mb-1.5 rounded-lg overflow-hidden relative border border-black/10 bg-white">${shapeSvg(120, 68)}</div>`;
+    }
+
+    function renderTemplates() {
+      const isCard = state.mode === 'card';
+      const showAll = state.templateScope === 'all';
+      const fam = state.templateFamily || 'all';
+      const q = (document.getElementById('template-search')?.value || '').trim().toLowerCase();
+
+      const items = showAll
+        ? [
+            ...CARD_TEMPLATES.map(t => ({ ...t, kind: 'card', active: state.cardTemplate === t.id })),
+            ...PAD_TEMPLATES.map(t => ({ ...t, kind: 'pad', active: state.padTemplate === t.id }))
+          ]
+        : (isCard ? CARD_TEMPLATES : PAD_TEMPLATES).map(t => ({
+            ...t,
+            kind: isCard ? 'card' : 'pad',
+            active: (isCard ? state.cardTemplate : state.padTemplate) === t.id
+          }));
+
+      const filtered = items.filter(t => {
+        const famOk = fam === 'all' || t.family === fam;
+        const qOk = !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.kind.includes(q) || (t.family || '').includes(q);
+        return famOk && qOk;
+      });
+
+      const chipsEl = document.getElementById('template-family-chips');
+      if (chipsEl) {
+        chipsEl.innerHTML = TEMPLATE_FAMILIES.map(c => {
+          const active = fam === c.id;
+          return `<button type="button" onclick="setTemplateFamily('${c.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-semibold transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c.label}</button>`;
+        }).join('');
+      }
+
+      document.getElementById('template-library-heading').textContent = showAll
+        ? `All 100 Templates (${filtered.length})`
+        : (isCard ? `50 Card Templates (${filtered.length})` : `50 Pad Templates (${filtered.length})`);
+
+      const modeBtn = document.getElementById('tscope-mode');
+      const allBtn = document.getElementById('tscope-all');
+      if (modeBtn && allBtn) {
+        modeBtn.textContent = isCard ? 'Mode (50 Cards)' : 'Mode (50 Pads)';
+        modeBtn.className = !showAll
+          ? 'flex-1 py-1 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm transition'
+          : 'flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition';
+        allBtn.className = showAll
+          ? 'flex-1 py-1 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm transition'
+          : 'flex-1 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+
+      document.getElementById('template-list').innerHTML = (filtered.length ? filtered : items).map(t => `
+        <button type="button" onclick="selectTemplate('${t.id}','${t.kind}')" class="text-left p-2 rounded-xl border-2 transition ${t.active ? 'border-blue-600 bg-blue-50/60' : 'border-slate-200 bg-white hover:border-slate-300'}">
+          ${renderMiniTemplatePreview(t, t.kind)}
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-slate-800 leading-tight truncate">${t.name}</span>
+            ${showAll ? `<span class="text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${t.kind}</span>` : ''}
+          </div>
+          <div class="text-[10px] text-slate-500 truncate">${t.desc}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectTemplate(id, kind) {
+      const targetKind = kind || state.mode;
+      const source = targetKind === 'card' ? CARD_TEMPLATES : PAD_TEMPLATES;
+      const tpl = source.find(t => t.id === id);
+      if (targetKind === 'card') state.cardTemplate = id;
+      else state.padTemplate = id;
+
+      if (tpl) {
+        state.primary = tpl.p;
+        state.accent = tpl.a;
+        document.getElementById('input-primary').value = tpl.p;
+        document.getElementById('input-accent').value = tpl.a;
+      }
+      if (state.mode !== targetKind) {
+        setMode(targetKind);
+        return;
+      }
+      saveDraft();
+      renderTemplates();
+      syncFromInputs();
+    }
+
+    function syncFromInputs() {
+      state.primary = document.getElementById('input-primary').value;
+      state.accent = document.getElementById('input-accent').value;
+      state.globalFont = document.getElementById('globalFontSelect').value || state.globalFont;
+      state.logoSize = Number(document.getElementById('input-logo-size').value) || 48;
+      state.blendWhite = document.getElementById('input-blend').checked;
+      state.company = document.getElementById('input-company').value.trim() || 'Company Name';
+      state.tagline = document.getElementById('input-tagline').value.trim();
+      state.reg = document.getElementById('input-reg').value.trim();
+      state.name = document.getElementById('input-name').value.trim() || 'Full Name';
+      state.title = document.getElementById('input-title').value.trim();
+      state.showQr = document.getElementById('input-qr').checked;
+      state.watermark = document.getElementById('input-watermark').checked;
+      state.refDate = document.getElementById('input-refdate').checked;
+      state.signature = document.getElementById('input-sig').checked;
+      state.phone1 = document.getElementById('input-phone1').value.trim();
+      state.phone2 = document.getElementById('input-phone2').value.trim();
+      state.email = document.getElementById('input-email').value.trim();
+      state.website = document.getElementById('input-website').value.trim();
+      state.address = document.getElementById('input-address').value.trim();
+
+      document.getElementById('logo-size-label').textContent = state.logoSize + 'px';
+      document.documentElement.style.setProperty('--primary', state.primary);
+      document.documentElement.style.setProperty('--accent', state.accent);
+      document.documentElement.style.setProperty('--font-global', state.globalFont);
+      renderQuickFontChips();
+      updateFontPreview();
+      saveDraft();
+      renderStage();
+    }
+
+    function syncLogoThumbnails() {
+      ['quick-logo-thumb', 'tab-logo-thumb'].forEach(id => {
+        const img = document.getElementById(id);
+        if (!img) return;
+        if (state.logoDataUrl) { img.src = state.logoDataUrl; img.classList.remove('hidden'); }
+        else { img.src = ''; img.classList.add('hidden'); }
+      });
+      document.getElementById('quick-logo-icon')?.classList.toggle('hidden', !!state.logoDataUrl);
+      document.getElementById('tab-logo-icon')?.classList.toggle('hidden', !!state.logoDataUrl);
+    }
+
+    function processLogoFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/') && !file.name.toLowerCase().endsWith('.svg')) {
+        showToast('Please select PNG, JPG, JPEG, SVG, or WebP.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.logoDataUrl = ev.target.result;
+        syncLogoThumbnails();
+        saveDraft();
+        renderStage();
+        showToast('Logo uploaded!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleLogoFileEvent(e) { processLogoFile(e.target.files?.[0]); e.target.value = ''; }
+    function onLogoDragOver(e) { e.preventDefault(); document.getElementById('logo-dropzone')?.classList.add('dropzone-active'); }
+    function onLogoDragLeave(e) { e.preventDefault(); document.getElementById('logo-dropzone')?.classList.remove('dropzone-active'); }
+    function onLogoDrop(e) { e.preventDefault(); document.getElementById('logo-dropzone')?.classList.remove('dropzone-active'); processLogoFile(e.dataTransfer?.files?.[0]); }
+
+    function clearLogo() {
+      state.logoDataUrl = '';
+      syncLogoThumbnails();
+      saveDraft();
+      renderStage();
+      showToast('Logo removed.');
+    }
+
+    function loadRaisaPreset() {
+      state.company = 'Raisa Translation & Notary Public Agency';
+      state.tagline = 'Certified Translation • Attestation • Notary Services';
+      state.reg = 'License No: RTN-2026-884';
+      state.name = 'Adv. Raisa Islam';
+      state.title = 'Principal Consultant & Notary Public';
+      state.phone1 = '+880 1715-448899';
+      state.phone2 = '+880 1911-332211';
+      state.email = 'info@raisatranslation.com';
+      state.website = 'www.raisatranslation.com';
+      state.address = 'Suite 402, Judge Court Plaza, Dhaka-1000, Bangladesh';
+      state.cardTemplate = 'corporate';
+      state.padTemplate = 'stamp';
+      state.primary = '#7f1d1d';
+      state.accent = '#ca8a04';
+      hydrateInputs();
+      renderTemplates();
+      syncFromInputs();
+      showToast('Raisa Translation & Notary preset loaded!');
+    }
+
+    function hydrateInputs() {
+      const map = {
+        'input-primary': state.primary,
+        'input-accent': state.accent,
+        'input-logo-size': state.logoSize,
+        'input-company': state.company,
+        'input-tagline': state.tagline,
+        'input-reg': state.reg,
+        'input-name': state.name,
+        'input-title': state.title,
+        'input-phone1': state.phone1,
+        'input-phone2': state.phone2,
+        'input-email': state.email,
+        'input-website': state.website,
+        'input-address': state.address
+      };
+      Object.entries(map).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
+      document.getElementById('input-blend').checked = !!state.blendWhite;
+      document.getElementById('input-qr').checked = !!state.showQr;
+      document.getElementById('input-watermark').checked = !!state.watermark;
+      document.getElementById('input-refdate').checked = !!state.refDate;
+      document.getElementById('input-sig').checked = !!state.signature;
+    }
+
+    function adjustZoom(d) { state.zoom = Math.max(0.35, Math.min(1.4, +(state.zoom + d).toFixed(2))); applyZoom(); }
+    function fitZoom() {
+      const w = window.innerWidth;
+      state.zoom = state.mode === 'pad' ? (w < 640 ? 0.4 : w < 1200 ? 0.62 : 0.74) : (w < 640 ? 0.56 : w < 1100 ? 0.85 : 1);
+      applyZoom();
+    }
+    function applyZoom() {
+      document.getElementById('stage').style.transform = `scale(${state.zoom})`;
+      document.getElementById('zoom-val').textContent = Math.round(state.zoom * 100) + '%';
+    }
+
+    async function downloadSinglePNG() {
+      const stage = document.getElementById('stage');
+      const target = state.mode === 'pad' ? stage.querySelector('.pad-canvas') : stage.querySelector('.vc-canvas');
+      if (!target) return;
+      const prev = state.zoom;
+      stage.style.transform = 'scale(1)';
+      try {
+        showToast('Exporting PNG...');
+        const canvas = await html2canvas(target, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = state.mode === 'pad' ? 'company-letterhead-pad.png' : 'visiting-card.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('PNG downloaded!');
+      } catch (err) {
+        console.error(err);
+        showToast('PNG export failed. Use Print / Save as PDF.');
+      } finally {
+        state.zoom = prev;
+        applyZoom();
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      fitZoom();
+      if (!document.getElementById('print-modal').classList.contains('hidden')) renderModalSheet();
+    });
+
+    window.onload = function () {
+      loadDraft();
+      hydrateInputs();
+      syncLogoThumbnails();
+      lucide.createIcons();
+      renderPalettePresets();
+      renderQuickFontChips();
+      renderFontSelector();
+      renderTemplates();
+      syncFromInputs();
+      if (state.mode === 'pad') setMode('pad');
+      fitZoom();
+    };
+  </script>
+</body>
+</html>
